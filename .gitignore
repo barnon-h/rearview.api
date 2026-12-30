@@ -1,0 +1,11 @@
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.venv/
+.env
+
+# dbt build output
+target/
+logs/
+dbt_packages/
+.user.yml

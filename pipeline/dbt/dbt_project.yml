@@ -1,0 +1,33 @@
+name: rearview
+version: "1.0.0"
+profile: rearview
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+
+vars:
+  # Makes whose name is two words. Everything else is "first word = make".
+  two_word_makes: ["Land Rover", "Alfa Romeo"]
+
+models:
+  rearview:
+    staging:
+      +schema: staging
+      +materialized: view
+    intermediate:
+      +schema: intermediate
+      +materialized: table
+    marts:
+      +schema: marts
+      +materialized: table
+
+seeds:
+  rearview:
+    +schema: seeds
+    vehicle_name_overrides:
+      +column_types:
+        raw_name: text
+        detached_digits: text
+        vehicle_name: text

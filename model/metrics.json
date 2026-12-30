@@ -1,0 +1,27 @@
+{
+  "train_rows": 7453,
+  "test_rows": 1864,
+  "served_model": "xgboost",
+  "scores": {
+    "baseline_median": {
+      "mae": 3098.82,
+      "r2": 0.5756
+    },
+    "linear_regression": {
+      "mae": 4017.63,
+      "r2": 0.3445
+    },
+    "random_forest": {
+      "mae": 2111.93,
+      "r2": 0.7287
+    },
+    "gradient_boosting": {
+      "mae": 2685.47,
+      "r2": 0.6366
+    },
+    "xgboost": {
+      "mae": 1828.47,
+      "r2": 0.7886
+    }
+  }
+}

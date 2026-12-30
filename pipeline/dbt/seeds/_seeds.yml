@@ -1,0 +1,18 @@
+version: 2
+
+seeds:
+  - name: vehicle_name_overrides
+    description: >
+      Correct names for cars whose digits don't belong at the end of the name or
+      in a double space, such as "Toyota Runner" + 4 = "Toyota 4Runner".
+    columns:
+      - name: raw_name
+        data_tests: [not_null]
+      - name: vehicle_name
+        data_tests: [not_null, unique]
+
+  - name: mileage_bands
+    description: Mileage ranges used to group listings in reports.
+    columns:
+      - name: mileage_band_key
+        data_tests: [not_null, unique]

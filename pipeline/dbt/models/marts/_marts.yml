@@ -1,0 +1,52 @@
+version: 2
+
+models:
+  - name: dim_vehicle
+    description: What the car is. One row per vehicle name.
+    columns:
+      - name: vehicle_key
+        data_tests: [not_null, unique]
+      - name: vehicle_name
+        data_tests: [not_null, unique]
+
+  - name: dim_model_year
+    description: Model year and age group.
+    columns:
+      - name: model_year
+        data_tests: [not_null, unique]
+
+  - name: dim_mileage_band
+    description: Mileage ranges.
+    columns:
+      - name: mileage_band_key
+        data_tests: [not_null, unique]
+
+  - name: fct_listings
+    description: One row per distinct listing, with keys to the three dimensions.
+    columns:
+      - name: listing_key
+        data_tests: [not_null, unique]
+      - name: vehicle_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: { to: ref('dim_vehicle'), field: vehicle_key }
+      - name: model_year
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: { to: ref('dim_model_year'), field: model_year }
+      - name: mileage_band_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: { to: ref('dim_mileage_band'), field: mileage_band_key }
+
+  - name: rpt_price_by_model
+    description: Median price and average mileage by make, model and year.
+
+  - name: ml_training_set
+    description: Input for pipeline/train.py.
+    columns:
+      - name: listing_key
+        data_tests: [not_null, unique]

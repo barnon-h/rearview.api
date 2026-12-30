@@ -1,11 +1,12 @@
 fastapi
 httpx
 uvicorn
-scikit-learn
-xgboost
-joblib
 ruff
 pytest
-numpy
 pandas
-pytest
+
+# These four must match pipeline/requirements.txt, which saves the model files
+scikit-learn==1.10.0
+xgboost==3.5.0
+joblib==1.6.0
+numpy==2.6.0

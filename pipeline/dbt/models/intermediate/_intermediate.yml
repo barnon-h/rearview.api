@@ -1,0 +1,57 @@
+version: 2
+
+models:
+  - name: int_vehicle_names_repaired
+    description: Listings with the detached digits back in the name, split into make, model and cab.
+    columns:
+      - name: source_row_number
+        data_tests: [not_null, unique]
+      - name: vehicle_name
+        data_tests: [not_null]
+      - name: make
+        data_tests: [not_null]
+      - name: model
+        data_tests: [not_null]
+      - name: name_repair
+        description: Which rule repaired the name. "none" means it was already correct.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["none", "override", "filled gap", "appended"]
+
+  - name: int_listings_deduplicated
+    description: One row per distinct listing.
+    columns:
+      - name: listing_key
+        data_tests: [not_null, unique]
+      - name: times_in_file
+        description: How many identical lines the source file had for this listing.
+
+unit_tests:
+  - name: digits_go_back_in_the_right_place
+    description: One example of each repair rule, plus names that need no repair.
+    model: int_vehicle_names_repaired
+    given:
+      - input: ref('stg_carvana__listings')
+        rows:
+          - { source_row_number: 1, raw_name: "Toyota Camry", detached_digits: null }
+          - { source_row_number: 2, raw_name: "BMW X", detached_digits: "3" }
+          - { source_row_number: 3, raw_name: "BMW  Series", detached_digits: "3" }
+          - { source_row_number: 4, raw_name: "Chrysler ", detached_digits: "300" }
+          - { source_row_number: 5, raw_name: "Toyota Runner", detached_digits: "4" }
+          - { source_row_number: 6, raw_name: "Chevrolet Silverado  Crew Cab", detached_digits: "1500" }
+          - { source_row_number: 7, raw_name: "Land Rover LR", detached_digits: "4" }
+          - { source_row_number: 8, raw_name: "Jeep Grand Cherokee", detached_digits: null }
+      - input: ref('vehicle_name_overrides')
+        rows:
+          - { raw_name: "Toyota Runner", detached_digits: "4", vehicle_name: "Toyota 4Runner" }
+    expect:
+      rows:
+        - { source_row_number: 1, vehicle_name: "Toyota Camry", make: "Toyota", model: "Camry", cab_style: null, name_repair: "none" }
+        - { source_row_number: 2, vehicle_name: "BMW X3", make: "BMW", model: "X3", cab_style: null, name_repair: "appended" }
+        - { source_row_number: 3, vehicle_name: "BMW 3 Series", make: "BMW", model: "3 Series", cab_style: null, name_repair: "filled gap" }
+        - { source_row_number: 4, vehicle_name: "Chrysler 300", make: "Chrysler", model: "300", cab_style: null, name_repair: "appended" }
+        - { source_row_number: 5, vehicle_name: "Toyota 4Runner", make: "Toyota", model: "4Runner", cab_style: null, name_repair: "override" }
+        - { source_row_number: 6, vehicle_name: "Chevrolet Silverado 1500 Crew Cab", make: "Chevrolet", model: "Silverado 1500", cab_style: "Crew Cab", name_repair: "filled gap" }
+        - { source_row_number: 7, vehicle_name: "Land Rover LR4", make: "Land Rover", model: "LR4", cab_style: null, name_repair: "appended" }
+        - { source_row_number: 8, vehicle_name: "Jeep Grand Cherokee", make: "Jeep", model: "Grand Cherokee", cab_style: null, name_repair: "none" }

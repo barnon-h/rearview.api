@@ -1,0 +1,13 @@
+version: 2
+
+sources:
+  - name: raw
+    schema: raw
+    description: Source files loaded as-is by pipeline/load_raw.py. Every value is text.
+    tables:
+      - name: carvana_listings
+        description: One row per line of data/carvana.csv.
+        columns:
+          - name: source_row_number
+            description: Line number in the file, not counting the header.
+            data_tests: [not_null, unique]

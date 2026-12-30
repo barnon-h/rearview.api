@@ -1,0 +1,57 @@
+# Local pipeline: Postgres warehouse + Airflow.
+#   docker compose up --build
+# Ports are bound to 127.0.0.1, so nothing is reachable from outside this machine.
+name: rearview
+
+x-warehouse-env: &warehouse-env
+  WAREHOUSE_HOST: warehouse
+  WAREHOUSE_PORT: "5432"
+  WAREHOUSE_DB: rearview
+  WAREHOUSE_USER: ${WAREHOUSE_USER:-rearview}
+  WAREHOUSE_PASSWORD: ${WAREHOUSE_PASSWORD:-rearview}
+
+services:
+  warehouse:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: rearview
+      POSTGRES_USER: ${WAREHOUSE_USER:-rearview}
+      POSTGRES_PASSWORD: ${WAREHOUSE_PASSWORD:-rearview}
+    ports:
+      - "127.0.0.1:${WAREHOUSE_PORT:-5455}:5432"
+    volumes:
+      - warehouse-data:/var/lib/postgresql/data
+      - ./pipeline/postgres:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # -h localhost: only passes once the init scripts are done and TCP is open
+      test: ["CMD-SHELL", "pg_isready -h localhost -U $$POSTGRES_USER -d airflow"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  airflow:
+    build:
+      context: ./pipeline
+    # "standalone" runs every Airflow component in one container.
+    # Good for local use, not meant for production.
+    command: standalone
+    depends_on:
+      warehouse:
+        condition: service_healthy
+    environment:
+      <<: *warehouse-env
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${WAREHOUSE_USER:-rearview}:${WAREHOUSE_PASSWORD:-rearview}@warehouse:5432/airflow
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "false"
+      # No login screen: only safe because the port is bound to 127.0.0.1
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "true"
+    ports:
+      - "127.0.0.1:${AIRFLOW_PORT:-8088}:8080"
+    volumes:
+      - ./pipeline/dags:/opt/airflow/dags:ro
+      - ./pipeline:/opt/rearview/pipeline:ro
+      - ./data:/opt/rearview/data:ro
+      - ./model:/opt/rearview/model
+
+volumes:
+  warehouse-data:
