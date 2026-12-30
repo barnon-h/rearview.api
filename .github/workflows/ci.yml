@@ -26,3 +26,45 @@ jobs:
 
             - name: Test with pytest
               run: PYTHONPATH=. python -m pytest tests/
+
+    # Runs the same steps as the Airflow DAG, against a throwaway Postgres
+    pipeline:
+        runs-on: ubuntu-latest
+
+        services:
+            warehouse:
+                image: postgres:16
+                env:
+                    POSTGRES_DB: rearview
+                    POSTGRES_USER: rearview
+                    POSTGRES_PASSWORD: rearview
+                ports:
+                    - 5455:5432
+                options: >-
+                    --health-cmd "pg_isready -U rearview"
+                    --health-interval 5s
+                    --health-timeout 5s
+                    --health-retries 10
+
+        steps:
+            - uses: actions/checkout@v3
+
+            - name: Set up Python
+              uses: actions/setup-python@v4
+              with:
+                python-version: '3.12'
+
+            - name: Install dependencies
+              run: python -m pip install -r pipeline/requirements.txt -r pipeline/requirements-dbt.txt pytest
+
+            - name: Test the loader
+              run: python -m pytest pipeline/tests/
+
+            - name: Load raw data
+              run: python pipeline/load_raw.py
+
+            - name: Build and test dbt models
+              run: dbt build --project-dir pipeline/dbt --profiles-dir pipeline/dbt
+
+            - name: Train the model
+              run: python pipeline/train.py

@@ -1,0 +1,27 @@
+version: 2
+
+models:
+  - name: stg_carvana__listings
+    description: Raw listings with proper types. Still one row per line of the file.
+    columns:
+      - name: source_row_number
+        data_tests: [not_null, unique]
+      - name: raw_name
+        data_tests: [not_null]
+      - name: model_year
+        data_tests:
+          - not_null
+          - between:
+              arguments: { min_value: 1990, max_value: 2030 }
+      - name: detached_digits
+        description: Digits the scraper moved from the name to the year. Null if none were moved.
+      - name: miles
+        data_tests:
+          - not_null
+          - between:
+              arguments: { min_value: 0, max_value: 500000 }
+      - name: price_usd
+        data_tests:
+          - not_null
+          - between:
+              arguments: { min_value: 500, max_value: 500000 }
